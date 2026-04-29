@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<title>Lock Squad</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1a1a;
+    --text-muted: #6b6b6b;
+    --text-hint: #a0a0a0;
+    --red-bg: #FCEBEB;
+    --red-text: #A32D2D;
+    --red-mid: #E24B4A;
+    --green-bg: #EAF3DE;
+    --green-text: #3B6D11;
+    --amber-bg: #FAEEDA;
+    --amber-text: #854F0B;
+    --purple-bg: #EEEDFE;
+    --purple-text: #534AB7;
+    --teal-bg: #E1F5EE;
+    --teal-text: #0F6E56;
+    --coral-bg: #FAECE7;
+    --coral-text: #993C1D;
+    --yellow-bg: #FAEEDA;
+    --yellow-text: #854F0B;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-pill: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111110;
+      --surface: #1e1e1c;
+      --border: rgba(255,255,255,0.1);
+      --border-strong: rgba(255,255,255,0.2);
+      --text: #f0f0ee;
+      --text-muted: #9a9a9a;
+      --text-hint: #666;
+      --red-bg: #2d1010;
+      --red-text: #f09595;
+      --green-bg: #0e1f06;
+      --green-text: #97C459;
+      --amber-bg: #251800;
+      --amber-text: #EF9F27;
+      --purple-bg: #16124a;
+      --purple-text: #AFA9EC;
+      --teal-bg: #042820;
+      --teal-text: #5DCAA5;
+      --coral-bg: #2a0e06;
+      --coral-text: #F0997B;
+      --yellow-bg: #251800;
+      --yellow-text: #EF9F27;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; color: var(--text); }
+  body { display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; }
+
+  /* Header */
+  .header { padding: 16px 20px 0; }
+  .header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+  .header p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Tab bar */
+  .tab-bar { display: flex; gap: 4px; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 3px; margin: 14px 20px 0; }
+  .tab { flex: 1; padding: 8px 4px; font-size: 13px; font-weight: 500; text-align: center; border-radius: 6px; cursor: pointer; color: var(--text-muted); border: none; background: transparent; transition: all 0.15s; }
+  .tab.active { background: var(--bg); color: var(--text); border: 0.5px solid var(--border); font-weight: 600; }
+
+  /* Scroll area */
+  .scroll-area { flex: 1; overflow-y: auto; padding: 16px 20px 100px; -webkit-overflow-scrolling: touch; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+
+  /* Member row */
+  .member-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+  .member-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .member-row:first-child { padding-top: 0; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+  .member-info { flex: 1; min-width: 0; }
+  .member-name { font-size: 15px; font-weight: 500; }
+  .member-sub { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .pill { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: var(--radius-pill); white-space: nowrap; }
+  .pill-free { background: var(--green-bg); color: var(--green-text); }
+  .pill-locked { background: var(--red-bg); color: var(--red-text); }
+  .pill-pending { background: var(--amber-bg); color: var(--amber-text); }
+
+  /* Timer bar */
+  .timer-bar { height: 3px; background: var(--border); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .timer-fill { height: 100%; border-radius: 2px; background: var(--red-mid); transition: width 1s linear; }
+
+  /* Buttons */
+  .btn { display: block; width: 100%; padding: 13px; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; border: 0.5px solid var(--border-strong); background: transparent; color: var(--text); transition: all 0.15s; text-align: center; }
+  .btn:active { transform: scale(0.98); opacity: 0.85; }
+  .btn-primary { background: var(--text); color: var(--bg); border-color: transparent; }
+  .btn-danger { border-color: var(--red-mid); color: var(--red-text); }
+  .btn-danger:active { background: var(--red-bg); }
+  .btn + .btn { margin-top: 8px; }
+
+  /* Form elements */
+  select, input[type=text] {
+    width: 100%; padding: 12px 14px; border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border-strong); background: var(--bg);
+    color: var(--text); font-size: 15px; margin-bottom: 10px;
+    -webkit-appearance: none; appearance: none;
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+  /* Duration grid */
+  .dur-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .dur-btn { padding: 11px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border-strong); background: transparent; color: var(--text); transition: all 0.12s; }
+  .dur-btn.selected { background: var(--text); color: var(--bg); border-color: transparent; }
+
+  /* Status hero */
+  .status-hero { text-align: center; padding: 24px 16px; }
+  .status-icon { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px; }
+  .status-icon.free { background: var(--green-bg); }
+  .status-icon.locked { background: var(--red-bg); }
+  .status-title { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .status-sub { font-size: 13px; color: var(--text-muted); }
+
+  /* Instructions */
+  .instructions { background: var(--bg); border-radius: var(--radius-sm); padding: 14px; margin-top: 12px; }
+  .instructions h3 { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .step { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+  .step:last-child { margin-bottom: 0; }
+  .step-num { width: 20px; height: 20px; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--bg); padding: 10px 20px; border-radius: var(--radius-pill); font-size: 14px; font-weight: 500; opacity: 0; transition: all 0.3s; pointer-events: none; white-space: nowrap; z-index: 100; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Setup screen */
+  .setup { padding: 40px 20px; text-align: center; }
+  .setup h2 { font-size: 24px; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.5px; }
+  .setup p { font-size: 15px; color: var(--text-muted); margin-bottom: 28px; line-height: 1.6; }
+  .setup input { margin-bottom: 0; }
+  .setup .btn { margin-top: 10px; }
+  .lock-icon-big { font-size: 48px; margin-bottom: 16px; }
+
+  /* Section label */
+  .section-label { font-size: 11px; font-weight: 600; color: var(--text-hint); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 8px; margin-top: 4px; }
+
+  /* Firebase status */
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green-text); display: inline-block; margin-right: 5px; }
+  .sync-dot.offline { background: var(--amber-text); }
+</style>
+</head>
+<body>
+
+<div id="setup-screen" style="display:none;">
+  <div class="setup">
+    <div class="lock-icon-big">🔒</div>
+    <h2>Lock Squad</h2>
+    <p>Block Instagram together.<br/>Hold each other accountable.</p>
+    <div style="text-align:left;">
+      <p class="section-label">Your name</p>
+      <input type="text" id="setup-name" placeholder="e.g. Alex" maxlength="20"/>
+      <p class="section-label" style="margin-top:8px;">Group code</p>
+      <input type="text" id="setup-code" placeholder="e.g. mygroup123 (share with friends)" maxlength="30"/>
+      <p style="font-size:12px;color:var(--text-hint);margin-top:6px;margin-bottom:16px;">Everyone in your squad uses the same group code</p>
+      <button class="btn btn-primary" onclick="joinSquad()">Join squad</button>
+    </div>
+  </div>
+</div>
+
+<div id="main-screen" style="display:none;">
+  <div class="header">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <h1>Lock Squad</h1>
+        <p id="header-sub">Loading...</p>
+      </div>
+      <div style="text-align:right;">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span style="font-size:12px;color:var(--text-hint);" id="sync-label">connecting</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('squad')">Squad</button>
+    <button class="tab" onclick="switchTab('lock')">Lock</button>
+    <button class="tab" onclick="switchTab('me')">Me</button>
+  </div>
+
+  <div class="scroll-area">
+
+    <!-- SQUAD TAB -->
+    <div id="tab-squad">
+      <div class="card">
+        <div class="card-title">Squad members</div>
+        <div id="member-list"><p style="color:var(--text-hint);font-size:14px;">Waiting for members...</p></div>
+      </div>
+      <p style="font-size:12px;color:var(--text-hint);text-align:center;">Share your group code so friends can join</p>
+      <div style="margin-top:8px;background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:12px;display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:14px;font-weight:600;" id="group-code-display"></span>
+        <button class="btn" style="width:auto;padding:7px 14px;font-size:13px;" onclick="copyCode()">Copy code</button>
+      </div>
+    </div>
+
+    <!-- LOCK TAB -->
+    <div id="tab-lock" style="display:none;">
+      <div class="card">
+        <div class="card-title">Lock a friend</div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">They'll get a notification to set the Screen Time block</p>
+        <select id="lock-target">
+          <option value="">Choose a friend...</option>
+        </select>
+        <p class="section-label">Duration</p>
+        <div class="dur-grid" id="dur-grid">
+          <button class="dur-btn selected" data-val="30" onclick="selectDur(this)">30 min</button>
+          <button class="dur-btn" data-val="60" onclick="selectDur(this)">1 hour</button>
+          <button class="dur-btn" data-val="120" onclick="selectDur(this)">2 hours</button>
+          <button class="dur-btn" data-val="240" onclick="selectDur(this)">4 hours</button>
+        </div>
+        <button class="btn btn-primary" onclick="triggerLock()">Send lock</button>
+      </div>
+    </div>
+
+    <!-- ME TAB -->
+    <div id="tab-me" style="display:none;">
+      <div id="me-free-view">
+        <div class="card">
+          <div class="status-hero">
+            <div class="status-icon free">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div class="status-title">You're free</div>
+            <div class="status-sub">No active lock on your account</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Lock yourself</div>
+          <select id="self-dur">
+            <option value="30">30 minutes</option>
+            <option value="60">1 hour</option>
+            <option value="120">2 hours</option>
+            <option value="240">4 hours</option>
+            <option value="480">8 hours</option>
+          </select>
+          <button class="btn btn-primary" onclick="selfLock()">Lock myself</button>
+        </div>
+      </div>
+
+      <div id="me-locked-view" style="display:none;">
+        <div class="card">
+          <div class="status-hero">
+            <div class="status-icon locked">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A32D2D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <div class="status-title" style="color:var(--red-text);">Instagram locked</div>
+            <div class="status-sub" id="locked-by-label">Locked by —</div>
+            <div class="timer-bar" style="margin-top:12px;"><div class="timer-fill" id="me-timer-fill" style="width:100%;"></div></div>
+            <p style="font-size:13px;color:var(--text-muted);margin-top:6px;" id="me-timer-text">—</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="instructions">
+            <h3>How to block Instagram now</h3>
+            <div class="step"><div class="step-num">1</div><span>Open <strong>Settings</strong> → <strong>Screen Time</strong></span></div>
+            <div class="step"><div class="step-num">2</div><span>Tap <strong>App Limits</strong> → <strong>Add Limit</strong></span></div>
+            <div class="step"><div class="step-num">3</div><span>Select <strong>Social Networking</strong> or search for Instagram</span></div>
+            <div class="step"><div class="step-num">4</div><span>Set time to <strong id="screen-time-dur">—</strong> and tap <strong>Add</strong></span></div>
+            <div class="step"><div class="step-num">5</div><span>Ask a friend to set a <strong>Screen Time Passcode</strong> so you can't undo it</span></div>
+          </div>
+        </div>
+        <button class="btn btn-danger" onclick="unlockSelf()">Mark as done / unlock</button>
+      </div>
+
+      <div class="card" style="margin-top:4px;">
+        <button class="btn" onclick="leaveSquad()" style="color:var(--text-hint);border-color:var(--border);">Leave squad</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, onValue, update, remove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// ── FIREBASE CONFIG ──────────────────────────────────────────────
+// Replace with your own Firebase config (see README.md for instructions)
+const firebaseConfig = {
+  apiKey: "AIzaSyA-C2d9cF6XeA0na0IbYDV3MxM14CQ_qBQ",
+  authDomain: "noinsta-co-op.firebaseapp.com",
+  databaseURL: "https://noinsta-coop-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "noinsta-co-op",
+  storageBucket: "noinsta-co-op.firebasestorage.app",
+  messagingSenderId: "101552377242",
+  appId: "1:101552377242:web:c990ee5c3114ff8aecfe23"
+};
+// ────────────────────────────────────────────────────────────────
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// State
+let myName = '';
+let myId = '';
+let groupCode = '';
+let selectedDurMins = 30;
+let membersData = {};
+let myLockEndTime = null;
+let myTimerInterval = null;
+
+const AVATAR_COLORS = [
+  { bg: '#EEEDFE', tc: '#534AB7' },
+  { bg: '#E1F5EE', tc: '#0F6E56' },
+  { bg: '#FAECE7', tc: '#993C1D' },
+  { bg: '#FAEEDA', tc: '#854F0B' },
+  { bg: '#FBEAF0', tc: '#993556' },
+  { bg: '#E6F1FB', tc: '#185FA5' },
+];
+
+function getColor(id) {
+  let hash = 0;
+  for (let c of id) hash = (hash * 31 + c.charCodeAt(0)) & 0xffffffff;
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+function initials(name) {
+  return name.slice(0, 2).toUpperCase();
+}
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function fmtMins(m) {
+  m = Math.round(m);
+  if (m >= 60) return Math.floor(m / 60) + 'h' + (m % 60 > 0 ? ' ' + (m % 60) + 'm' : '');
+  return m + ' min';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── SETUP ──
+const savedName = localStorage.getItem('ls_name');
+const savedId = localStorage.getItem('ls_id');
+const savedGroup = localStorage.getItem('ls_group');
+
+if (savedName && savedId && savedGroup) {
+  myName = savedName;
+  myId = savedId;
+  groupCode = savedGroup;
+  startApp();
+} else {
+  document.getElementById('setup-screen').style.display = 'block';
+}
+
+window.joinSquad = function() {
+  const name = document.getElementById('setup-name').value.trim();
+  const code = document.getElementById('setup-code').value.trim().toLowerCase().replace(/\s+/g, '');
+  if (!name) { showToast('Enter your name'); return; }
+  if (!code) { showToast('Enter a group code'); return; }
+  myName = name;
+  myId = name.toLowerCase().replace(/\s+/g, '_') + '_' + Math.random().toString(36).slice(2, 6);
+  groupCode = code;
+  localStorage.setItem('ls_name', myName);
+  localStorage.setItem('ls_id', myId);
+  localStorage.setItem('ls_group', groupCode);
+  document.getElementById('setup-screen').style.display = 'none';
+  startApp();
+};
+
+function startApp() {
+  document.getElementById('main-screen').style.display = 'flex';
+  document.getElementById('main-screen').style.flexDirection = 'column';
+  document.getElementById('main-screen').style.height = '100%';
+  document.getElementById('group-code-display').textContent = groupCode;
+
+  // Register self
+  const meRef = ref(db, `groups/${groupCode}/members/${myId}`);
+  set(meRef, { name: myName, id: myId, status: 'free', lockedBy: '', lockEnd: 0, joinedAt: Date.now() });
+
+  // Listen to all members
+  const membersRef = ref(db, `groups/${groupCode}/members`);
+  onValue(membersRef, (snap) => {
+    membersData = snap.val() || {};
+    renderAll();
+  }, (err) => {
+    document.getElementById('sync-dot').className = 'sync-dot offline';
+    document.getElementById('sync-label').textContent = 'offline';
+  });
+
+  document.getElementById('sync-dot').className = 'sync-dot';
+  document.getElementById('sync-label').textContent = 'live';
+
+  // Keep alive heartbeat
+  setInterval(() => {
+    update(ref(db, `groups/${groupCode}/members/${myId}`), { lastSeen: Date.now() });
+  }, 30000);
+}
+
+function renderAll() {
+  const members = Object.values(membersData);
+  const others = members.filter(m => m.id !== myId);
+  const me = membersData[myId];
+
+  // Header
+  document.getElementById('header-sub').textContent = members.length + ' member' + (members.length !== 1 ? 's' : '') + ' · ' + groupCode;
+
+  // Squad tab
+  const listEl = document.getElementById('member-list');
+  listEl.innerHTML = members.map(m => {
+    const col = getColor(m.id);
+    const now = Date.now();
+    let status = m.status || 'free';
+    let minsLeft = 0;
+    if (status === 'locked' && m.lockEnd) {
+      minsLeft = Math.max(0, Math.round((m.lockEnd - now) / 60000));
+      if (minsLeft <= 0) status = 'free';
+    }
+    const pillClass = status === 'locked' ? 'pill-locked' : status === 'pending' ? 'pill-pending' : 'pill-free';
+    const pillText = status === 'locked' ? 'Locked' : status === 'pending' ? 'Pending' : 'Free';
+    const sub = status === 'locked'
+      ? fmtMins(minsLeft) + ' left' + (m.lockedBy ? ' · by ' + m.lockedBy : '')
+      : status === 'pending' ? 'Awaiting confirmation'
+      : 'No active lock';
+    const pct = (status === 'locked' && m.totalMins) ? Math.round((minsLeft / m.totalMins) * 100) : 0;
+    const bar = status === 'locked' ? `<div class="timer-bar"><div class="timer-fill" style="width:${pct}%;"></div></div>` : '';
+    const isMe = m.id === myId ? ' <span style="font-size:11px;color:var(--text-hint);">(you)</span>' : '';
+    return `<div class="member-row">
+      <div class="avatar" style="background:${col.bg};color:${col.tc};">${initials(m.name)}</div>
+      <div class="member-info">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="member-name">${m.name}${isMe}</span>
+          <span class="pill ${pillClass}">${pillText}</span>
+        </div>
+        <div class="member-sub">${sub}</div>
+        ${bar}
+      </div>
+    </div>`;
+  }).join('');
+
+  // Lock tab — populate dropdown with others
+  const sel = document.getElementById('lock-target');
+  const curVal = sel.value;
+  sel.innerHTML = '<option value="">Choose a friend...</option>' +
+    others.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+  if (curVal) sel.value = curVal;
+
+  // Me tab
+  if (me) {
+    const now = Date.now();
+    const isLocked = me.status === 'locked' && me.lockEnd && me.lockEnd > now;
+    document.getElementById('me-free-view').style.display = isLocked ? 'none' : 'block';
+    document.getElementById('me-locked-view').style.display = isLocked ? 'block' : 'none';
+
+    if (isLocked) {
+      const minsLeft = Math.max(0, (me.lockEnd - now) / 60000);
+      const pct = me.totalMins ? Math.round((minsLeft / me.totalMins) * 100) : 100;
+      document.getElementById('me-timer-fill').style.width = pct + '%';
+      document.getElementById('locked-by-label').textContent = 'Locked by ' + (me.lockedBy || 'yourself') + ' · ' + fmtMins(minsLeft) + ' remaining';
+      document.getElementById('screen-time-dur').textContent = fmtMins(me.totalMins || minsLeft);
+      if (!myLockEndTime || myLockEndTime !== me.lockEnd) {
+        myLockEndTime = me.lockEnd;
+        startMyTimer(me.lockEnd, me.totalMins);
+      }
+    } else {
+      myLockEndTime = null;
+      if (myTimerInterval) { clearInterval(myTimerInterval); myTimerInterval = null; }
+    }
+  }
+}
+
+function startMyTimer(lockEnd, totalMins) {
+  if (myTimerInterval) clearInterval(myTimerInterval);
+  myTimerInterval = setInterval(() => {
+    const now = Date.now();
+    const secsLeft = Math.max(0, Math.round((lockEnd - now) / 1000));
+    const minsLeft = secsLeft / 60;
+    const pct = totalMins ? Math.round((minsLeft / totalMins) * 100) : 0;
+    document.getElementById('me-timer-fill').style.width = pct + '%';
+    document.getElementById('me-timer-text').textContent = pad(Math.floor(secsLeft / 60)) + ':' + pad(secsLeft % 60) + ' remaining';
+    document.getElementById('locked-by-label').textContent = document.getElementById('locked-by-label').textContent.replace(/· .* remaining/, '· ' + fmtMins(minsLeft) + ' remaining');
+    if (secsLeft <= 0) {
+      clearInterval(myTimerInterval);
+      update(ref(db, `groups/${groupCode}/members/${myId}`), { status: 'free', lockedBy: '', lockEnd: 0 });
+    }
+  }, 1000);
+}
+
+// ── ACTIONS ──
+
+window.switchTab = function(t) {
+  ['squad', 'lock', 'me'].forEach(id => {
+    document.getElementById('tab-' + id).style.display = id === t ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((b, i) => {
+    b.classList.toggle('active', ['squad', 'lock', 'me'][i] === t);
+  });
+};
+
+window.selectDur = function(btn) {
+  document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedDurMins = parseInt(btn.dataset.val);
+};
+
+window.triggerLock = function() {
+  const targetId = document.getElementById('lock-target').value;
+  if (!targetId) { showToast('Choose a friend first'); return; }
+  const target = membersData[targetId];
+  if (!target) { showToast('Friend not found'); return; }
+  const lockEnd = Date.now() + selectedDurMins * 60 * 1000;
+  update(ref(db, `groups/${groupCode}/members/${targetId}`), {
+    status: 'locked',
+    lockedBy: myName,
+    lockEnd,
+    totalMins: selectedDurMins,
+  });
+  showToast('Lock sent to ' + target.name + ' for ' + fmtMins(selectedDurMins));
+  switchTab('squad');
+};
+
+window.selfLock = function() {
+  const mins = parseInt(document.getElementById('self-dur').value);
+  const lockEnd = Date.now() + mins * 60 * 1000;
+  update(ref(db, `groups/${groupCode}/members/${myId}`), {
+    status: 'locked',
+    lockedBy: 'yourself',
+    lockEnd,
+    totalMins: mins,
+  });
+  showToast('You\'re locked for ' + fmtMins(mins));
+};
+
+window.unlockSelf = function() {
+  if (confirm('Mark your lock as done? (Only do this after you\'ve actually set up Screen Time)')) {
+    update(ref(db, `groups/${groupCode}/members/${myId}`), {
+      status: 'free', lockedBy: '', lockEnd: 0, totalMins: 0,
+    });
+    showToast('Lock removed');
+  }
+};
+
+window.copyCode = function() {
+  navigator.clipboard.writeText(groupCode).then(() => showToast('Code copied!')).catch(() => showToast(groupCode));
+};
+
+window.leaveSquad = function() {
+  if (confirm('Leave this squad? You\'ll need to rejoin with the code.')) {
+    remove(ref(db, `groups/${groupCode}/members/${myId}`));
+    localStorage.removeItem('ls_name');
+    localStorage.removeItem('ls_id');
+    localStorage.removeItem('ls_group');
+    location.reload();
+  }
+};
+</script>
+</body>
+</html>
